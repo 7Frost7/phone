@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f6f8">
+  <meta name="theme-color" content="#050505">
   <title>PhoneCast</title>
   <style>
     :root {
-      color-scheme: light;
-      --page: #f5f6f8;
-      --surface: #ffffff;
-      --text: #171a20;
-      --muted: #737b87;
-      --line: #e1e5ea;
-      --blue: #3278e8;
-      --blue-hover: #2468d4;
-      --soft: #f0f3f7;
-      --red: #e24b58;
+      color-scheme: dark;
+      --page: #050505;
+      --surface: #0d0d0d;
+      --text: #f1f1f1;
+      --muted: #929292;
+      --line: #292929;
+      --blue: #d8d8d8;
+      --blue-hover: #eeeeee;
+      --soft: #202020;
+      --red: #ff6464;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
@@ -46,9 +46,9 @@
       display: grid;
       place-items: center;
       border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--surface);
-      color: var(--blue);
+      border-radius: 0;
+      background: #111111;
+      color: #ededed;
       font-size: 12px;
       font-weight: 900;
       letter-spacing: -.04em;
@@ -59,9 +59,9 @@
     .card {
       padding: 22px;
       border: 1px solid var(--line);
-      border-radius: 11px;
+      border-radius: 0;
       background: var(--surface);
-      box-shadow: 0 8px 28px rgba(24, 34, 48, .045);
+      box-shadow: none;
     }
     .device-line {
       display: flex;
@@ -80,10 +80,10 @@
     }
     .fps {
       padding: 4px 7px;
-      border: 1px solid #dce8fb;
-      border-radius: 5px;
-      background: #f3f7ff;
-      color: #326bc2;
+      border: 1px solid #444444;
+      border-radius: 0;
+      background: #d8d8d8;
+      color: #111111;
       font: 700 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
       letter-spacing: .04em;
       white-space: nowrap;
@@ -103,17 +103,17 @@
       min-height: 62px;
       padding: 10px 12px;
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 0;
       outline: none;
-      background: #fbfcfd;
+      background: #080808;
       color: var(--text);
       text-align: center;
       font: 800 29px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       letter-spacing: .23em;
     }
-    .code-input:focus { border-color: #8ab5f4; box-shadow: 0 0 0 3px rgba(50, 120, 232, .10); }
-    .code-input::placeholder { color: #b8bec7; font-size: 15px; letter-spacing: .12em; }
-    .code-display { display: grid; place-items: center; color: var(--blue); user-select: all; }
+    .code-input:focus { border-color: #bdbdbd; box-shadow: 0 0 0 2px rgba(220, 220, 220, .12); }
+    .code-input::placeholder { color: #666666; font-size: 15px; letter-spacing: .12em; }
+    .code-display { display: grid; place-items: center; color: #ededed; user-select: all; }
     .code-help { margin: 7px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
 
     .buttons {
@@ -125,7 +125,7 @@
     button {
       min-height: 51px;
       border: 1px solid transparent;
-      border-radius: 6px;
+      border-radius: 0;
       padding: 12px 14px;
       cursor: pointer;
       font-family: inherit;
@@ -136,18 +136,15 @@
     }
     button:active:not(:disabled) { transform: translateY(1px); }
     button:disabled { cursor: not-allowed; opacity: .42; }
-    .connect {
-      border-color: var(--blue);
-      background: var(--blue);
-      color: #fff;
+    .connect, .disconnect {
+      border-color: #cfcfcf;
+      background: #d8d8d8;
+      color: #111111;
     }
-    .connect:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
-    .disconnect {
-      border-color: var(--line);
-      background: var(--soft);
-      color: #3d4652;
+    .connect:hover:not(:disabled), .disconnect:hover:not(:disabled) {
+      border-color: #eeeeee;
+      background: #eeeeee;
     }
-    .disconnect:hover:not(:disabled) { background: #e8edf3; }
 
     .status {
       display: flex;
@@ -169,14 +166,14 @@
       overflow: hidden;
       margin-top: 16px;
       border: 1px solid var(--line);
-      border-radius: 7px;
-      background: #101318;
+      border-radius: 0;
+      background: #000000;
     }
     video {
       display: block;
       width: 100%;
       max-height: min(65vh, 650px);
-      background: #101318;
+      background: #000000;
       object-fit: contain;
     }
     .video-placeholder {
@@ -184,20 +181,47 @@
       display: grid;
       place-items: center;
       padding: 20px;
-      color: #aab3c0;
+      color: #8a8a8a;
       font-size: 12px;
       text-align: center;
     }
-    .fullscreen {
+    .video-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 9px;
+    }
+    .fullscreen, .rotate {
       display: block;
       width: 100%;
       min-height: 39px;
-      margin-top: 9px;
-      border-color: var(--line);
-      background: var(--surface);
-      color: #424b57;
+      margin: 0;
+      border-color: #cfcfcf;
+      background: #d8d8d8;
+      color: #111111;
+      border-radius: 0;
     }
-    .fullscreen:hover:not(:disabled) { background: var(--soft); }
+    .fullscreen:hover:not(:disabled), .rotate:hover:not(:disabled) { background: #eeeeee; }
+    .rotate[aria-pressed="true"] {
+      border-color: #eeeeee;
+      background: #eeeeee;
+      color: #111111;
+    }
+    .video-shell.is-rotated {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      max-height: min(65vh, 650px);
+    }
+    .video-shell.is-rotated video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      max-height: none;
+      object-fit: contain;
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center;
+    }
     .video-shell:fullscreen {
       display: grid;
       place-items: center;
@@ -210,8 +234,9 @@
       background: #000;
     }
     .video-shell:fullscreen video { width: 100%; height: 100%; max-height: 100vh; }
+    .video-shell:fullscreen.is-rotated { width: 100vw; height: 100vh; aspect-ratio: auto; }
 
-    footer { margin: 13px 0 0; color: #9aa1ab; font-size: 10px; text-align: center; letter-spacing: .04em; }
+    footer { margin: 13px 0 0; color: #777777; font-size: 10px; text-align: center; letter-spacing: .04em; }
     [hidden] { display: none !important; }
 
     @media (max-width: 480px) {
@@ -234,7 +259,7 @@
     <section class="card" aria-label="PhoneCast connection">
       <div class="device-line">
         <span class="device-label" id="deviceLabel">Viewer</span>
-        <span class="fps">60 FPS TARGET</span>
+        <span class="fps" id="fpsReadout" aria-live="off">0 FPS</span>
       </div>
 
       <div id="hostCodeArea" hidden>
@@ -272,7 +297,10 @@
         <div class="video-placeholder" id="videoPlaceholder">Waiting for screen…</div>
         <video id="remoteVideo" autoplay playsinline hidden></video>
       </div>
-      <button class="fullscreen" id="fullscreenButton" type="button" hidden disabled>FULLSCREEN</button>
+      <div class="video-actions" id="videoActions" hidden>
+        <button class="fullscreen" id="fullscreenButton" type="button" disabled>FULLSCREEN</button>
+        <button class="rotate" id="rotateButton" type="button" aria-pressed="false" disabled>ROTATE ↻</button>
+      </div>
     </section>
 
     <footer>Frost</footer>
@@ -294,6 +322,8 @@
       let placeholderStream = null;
       let busy = false;
       let hostMode = isIOS;
+      let fpsTimer = null;
+      let lastFpsSample = null;
 
       function setStatus(message, kind = '') {
         $('statusText').textContent = message;
@@ -305,13 +335,67 @@
         $('hostCodeArea').hidden = !hostMode;
         $('viewerCodeArea').hidden = hostMode;
         $('videoShell').hidden = hostMode;
-        $('fullscreenButton').hidden = hostMode;
-        $('connectButton').textContent = hostMode ? 'CONNECT' : 'CONNECT';
+        $('videoActions').hidden = hostMode;
+        $('connectButton').textContent = 'CONNECT';
         setStatus(hostMode ? 'Tap connect to start sharing.' : 'Enter the phone code to connect.');
       }
 
       function makeCode() {
         return String(Math.floor(100000 + Math.random() * 900000));
+      }
+
+      function setActiveFps(value) {
+        if (!Number.isFinite(value)) return;
+        const fps = Math.max(0, Math.min(240, Math.round(value)));
+        $('fpsReadout').textContent = `${fps} FPS`;
+      }
+
+      function stopFpsMonitor() {
+        if (fpsTimer !== null) {
+          clearInterval(fpsTimer);
+          fpsTimer = null;
+        }
+        lastFpsSample = null;
+        setActiveFps(0);
+      }
+
+      // Estimate the real video frame rate from WebRTC's sent/decoded frame counters.
+      function startFpsMonitor(call, direction) {
+        stopFpsMonitor();
+        fpsTimer = setInterval(async () => {
+          const pc = call && call.peerConnection;
+          if (!pc || typeof pc.getStats !== 'function') return;
+
+          try {
+            const reports = await pc.getStats();
+            let videoReport = null;
+            reports.forEach((report) => {
+              const isVideo = report.kind === 'video' || report.mediaType === 'video';
+              if (!isVideo) return;
+              if (direction === 'outbound' && report.type === 'outbound-rtp' && !report.isRemote) {
+                videoReport = report;
+              } else if (direction === 'inbound' && report.type === 'inbound-rtp') {
+                videoReport = report;
+              }
+            });
+            if (!videoReport) return;
+
+            const frameCount = direction === 'outbound'
+              ? videoReport.framesSent
+              : (videoReport.framesDecoded ?? videoReport.framesReceived);
+            const timestamp = videoReport.timestamp;
+            if (typeof frameCount !== 'number' || typeof timestamp !== 'number') return;
+
+            if (lastFpsSample && timestamp > lastFpsSample.timestamp) {
+              const elapsed = timestamp - lastFpsSample.timestamp;
+              const frames = frameCount - lastFpsSample.frames;
+              if (frames >= 0 && elapsed > 0) setActiveFps((frames * 1000) / elapsed);
+            }
+            lastFpsSample = { frames: frameCount, timestamp };
+          } catch (_) {
+            // Stats are optional; keep the readout at its last measured value.
+          }
+        }, 1000);
       }
 
       function createHostPeer(attempt = 0) {
@@ -372,7 +456,18 @@
         }
       }
 
+      function fitRotatedVideo() {
+        const shell = $('videoShell');
+        if (!shell.classList.contains('is-rotated')) return;
+        const rect = shell.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        // Give the portrait video a landscape-sized box, then rotate that box 90 degrees.
+        $('remoteVideo').style.width = `${Math.round(rect.height)}px`;
+        $('remoteVideo').style.height = `${Math.round(rect.width)}px`;
+      }
+
       function closeViewer() {
+        stopFpsMonitor();
         if (viewerCall) {
           try { viewerCall.close(); } catch (_) {}
           viewerCall = null;
@@ -388,7 +483,14 @@
         $('remoteVideo').srcObject = null;
         $('remoteVideo').hidden = true;
         $('videoPlaceholder').hidden = false;
+        $('videoShell').classList.remove('is-rotated');
+        $('remoteVideo').style.removeProperty('width');
+        $('remoteVideo').style.removeProperty('height');
         $('fullscreenButton').disabled = true;
+        $('rotateButton').disabled = true;
+        $('rotateButton').setAttribute('aria-pressed', 'false');
+        $('rotateButton').textContent = 'ROTATE ↻';
+        $('videoActions').hidden = true;
       }
 
       async function disconnect() {
@@ -455,9 +557,11 @@
           hostCall = call;
           call.answer(screenStream);
           tuneSenderFor60(call);
+          startFpsMonitor(call, 'outbound');
           setStatus('Connected · sharing your screen.', 'good');
           call.on('close', () => {
             if (hostCall === call) hostCall = null;
+            stopFpsMonitor();
             if (screenStream) setStatus('Viewer disconnected. Your code is still active.');
           });
           call.on('error', () => setStatus('Stream connection error.', 'error'));
@@ -499,17 +603,24 @@
           }
           viewerCall.on('stream', (stream) => {
             $('remoteVideo').srcObject = stream;
+            startFpsMonitor(viewerCall, 'inbound');
             $('remoteVideo').hidden = false;
             $('videoPlaceholder').hidden = true;
             $('fullscreenButton').disabled = false;
+            $('rotateButton').disabled = false;
+            $('videoActions').hidden = false;
+            $('remoteVideo').addEventListener('loadedmetadata', fitRotatedVideo, { once: true });
             $('remoteVideo').play().catch(() => setStatus('Connected · tap the video to play.', 'good'));
             setStatus('Connected · live screen.', 'good');
           });
           viewerCall.on('close', () => {
+            stopFpsMonitor();
             $('remoteVideo').srcObject = null;
             $('remoteVideo').hidden = true;
             $('videoPlaceholder').hidden = false;
             $('fullscreenButton').disabled = true;
+            $('rotateButton').disabled = true;
+            $('videoActions').hidden = true;
             $('disconnectButton').disabled = true;
             setStatus('Stream ended.');
           });
@@ -560,6 +671,17 @@
           setStatus('Fullscreen is not available in this browser.', 'error');
         }
       });
+
+      $('rotateButton').addEventListener('click', () => {
+        const shell = $('videoShell');
+        const rotated = shell.classList.toggle('is-rotated');
+        $('rotateButton').setAttribute('aria-pressed', String(rotated));
+        $('rotateButton').textContent = rotated ? 'NORMAL ↻' : 'ROTATE ↻';
+        requestAnimationFrame(fitRotatedVideo);
+      });
+
+      window.addEventListener('resize', fitRotatedVideo);
+      document.addEventListener('fullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
 
       window.addEventListener('beforeunload', () => {
         if (screenStream) screenStream.getTracks().forEach((track) => track.stop());
