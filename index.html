@@ -187,21 +187,24 @@
     }
     .video-actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 9px;
       margin-top: 9px;
     }
-    .fullscreen, .rotate {
+    .fullscreen, .rotate, .pip {
       display: block;
       width: 100%;
-      min-height: 39px;
+      min-width: 0;
+      min-height: 42px;
       margin: 0;
+      padding: 10px 7px;
       border-color: #cfcfcf;
       background: #d8d8d8;
       color: #111111;
       border-radius: 0;
+      font-size: 11px;
     }
-    .fullscreen:hover:not(:disabled), .rotate:hover:not(:disabled) { background: #eeeeee; }
+    .fullscreen:hover:not(:disabled), .rotate:hover:not(:disabled), .pip:hover:not(:disabled) { background: #eeeeee; }
     .rotate[aria-pressed="true"] {
       border-color: #eeeeee;
       background: #eeeeee;
@@ -222,19 +225,41 @@
       transform: translate(-50%, -50%) rotate(90deg);
       transform-origin: center;
     }
-    .video-shell:fullscreen {
+    .video-shell:fullscreen,
+    .video-shell:-webkit-full-screen {
       display: grid;
       place-items: center;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
+      max-width: 100vw;
       max-height: none;
+      aspect-ratio: auto;
       margin: 0;
       border: 0;
       border-radius: 0;
       background: #000;
     }
-    .video-shell:fullscreen video { width: 100%; height: 100%; max-height: 100vh; }
-    .video-shell:fullscreen.is-rotated { width: 100vw; height: 100vh; aspect-ratio: auto; }
+    .video-shell:fullscreen video,
+    .video-shell:-webkit-full-screen video {
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      max-height: 100dvh;
+      object-fit: contain;
+    }
+    .video-shell:fullscreen.is-rotated video,
+    .video-shell:-webkit-full-screen.is-rotated video {
+      max-width: none;
+      max-height: none;
+    }
+    .video-shell:fullscreen.is-rotated,
+    .video-shell:-webkit-full-screen.is-rotated {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      aspect-ratio: auto;
+    }
 
     footer { margin: 13px 0 0; color: #777777; font-size: 10px; text-align: center; letter-spacing: .04em; }
     [hidden] { display: none !important; }
@@ -300,6 +325,7 @@
       <div class="video-actions" id="videoActions" hidden>
         <button class="fullscreen" id="fullscreenButton" type="button" disabled>FULLSCREEN</button>
         <button class="rotate" id="rotateButton" type="button" aria-pressed="false" disabled>ROTATE ↻</button>
+        <button class="pip" id="pipButton" type="button" aria-label="Picture in picture" disabled>PIP</button>
       </div>
     </section>
 
@@ -458,12 +484,53 @@
 
       function fitRotatedVideo() {
         const shell = $('videoShell');
-        if (!shell.classList.contains('is-rotated')) return;
+        const video = $('remoteVideo');
+        if (!shell.classList.contains('is-rotated') || video.hidden) {
+          video.style.removeProperty('width');
+          video.style.removeProperty('height');
+          return;
+        }
         const rect = shell.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        // Give the portrait video a landscape-sized box, then rotate that box 90 degrees.
-        $('remoteVideo').style.width = `${Math.round(rect.height)}px`;
-        $('remoteVideo').style.height = `${Math.round(rect.width)}px`;
+
+        // Rotate around the exact center of the viewer. The pre-rotation box is
+        // sized with the shell's dimensions swapped so the rotated result fits.
+        video.style.width = `${Math.round(rect.height)}px`;
+        video.style.height = `${Math.round(rect.width)}px`;
+      }
+
+      function updatePipButton() {
+        const video = $('remoteVideo');
+        const standardPip = !!(document.pictureInPictureEnabled &&
+          typeof video.requestPictureInPicture === 'function');
+        const webkitPip = typeof video.webkitSetPresentationMode === 'function' &&
+          (typeof video.webkitSupportsPresentationMode !== 'function' ||
+           video.webkitSupportsPresentationMode('picture-in-picture'));
+        $('pipButton').disabled = video.hidden || !(standardPip || webkitPip);
+      }
+
+      async function togglePictureInPicture() {
+        const video = $('remoteVideo');
+        try {
+          if (document.pictureInPictureElement === video) {
+            await document.exitPictureInPicture();
+          } else if (video.webkitPresentationMode === 'picture-in-picture' &&
+                     typeof video.webkitSetPresentationMode === 'function') {
+            video.webkitSetPresentationMode('inline');
+          } else if (document.pictureInPictureEnabled &&
+                     typeof video.requestPictureInPicture === 'function') {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            await video.requestPictureInPicture();
+          } else if (typeof video.webkitSetPresentationMode === 'function' &&
+                     (typeof video.webkitSupportsPresentationMode !== 'function' ||
+                      video.webkitSupportsPresentationMode('picture-in-picture'))) {
+            video.webkitSetPresentationMode('picture-in-picture');
+          } else {
+            throw new Error('Picture-in-picture is not supported in this browser.');
+          }
+        } catch (error) {
+          setStatus(error.message || 'Could not start picture-in-picture.', 'error');
+        }
       }
 
       function closeViewer() {
@@ -488,6 +555,7 @@
         $('remoteVideo').style.removeProperty('height');
         $('fullscreenButton').disabled = true;
         $('rotateButton').disabled = true;
+        $('pipButton').disabled = true;
         $('rotateButton').setAttribute('aria-pressed', 'false');
         $('rotateButton').textContent = 'ROTATE ↻';
         $('videoActions').hidden = true;
@@ -609,8 +677,15 @@
             $('fullscreenButton').disabled = false;
             $('rotateButton').disabled = false;
             $('videoActions').hidden = false;
-            $('remoteVideo').addEventListener('loadedmetadata', fitRotatedVideo, { once: true });
-            $('remoteVideo').play().catch(() => setStatus('Connected · tap the video to play.', 'good'));
+            $('remoteVideo').addEventListener('loadedmetadata', () => {
+              fitRotatedVideo();
+              updatePipButton();
+            }, { once: true });
+            $('remoteVideo').play().then(updatePipButton).catch(() => {
+              updatePipButton();
+              setStatus('Connected · tap the video to play.', 'good');
+            });
+            requestAnimationFrame(fitRotatedVideo);
             setStatus('Connected · live screen.', 'good');
           });
           viewerCall.on('close', () => {
@@ -620,6 +695,7 @@
             $('videoPlaceholder').hidden = false;
             $('fullscreenButton').disabled = true;
             $('rotateButton').disabled = true;
+            $('pipButton').disabled = true;
             $('videoActions').hidden = true;
             $('disconnectButton').disabled = true;
             setStatus('Stream ended.');
@@ -677,11 +753,38 @@
         const rotated = shell.classList.toggle('is-rotated');
         $('rotateButton').setAttribute('aria-pressed', String(rotated));
         $('rotateButton').textContent = rotated ? 'NORMAL ↻' : 'ROTATE ↻';
-        requestAnimationFrame(fitRotatedVideo);
+        requestAnimationFrame(() => {
+          fitRotatedVideo();
+          // Recalculate after layout has settled so the video remains centered
+          // after the shell changes orientation or enters fullscreen.
+          requestAnimationFrame(fitRotatedVideo);
+        });
       });
 
-      window.addEventListener('resize', fitRotatedVideo);
+      $('pipButton').addEventListener('click', togglePictureInPicture);
+      $('remoteVideo').addEventListener('enterpictureinpicture', () => {
+        $('pipButton').textContent = 'EXIT PIP';
+        $('pipButton').setAttribute('aria-pressed', 'true');
+      });
+      $('remoteVideo').addEventListener('leavepictureinpicture', () => {
+        $('pipButton').textContent = 'PIP';
+        $('pipButton').setAttribute('aria-pressed', 'false');
+      });
+      $('remoteVideo').addEventListener('webkitpresentationmodechanged', () => {
+        const active = $('remoteVideo').webkitPresentationMode === 'picture-in-picture';
+        $('pipButton').textContent = active ? 'EXIT PIP' : 'PIP';
+        $('pipButton').setAttribute('aria-pressed', String(active));
+      });
+
+      window.addEventListener('resize', () => requestAnimationFrame(fitRotatedVideo));
+      window.addEventListener('orientationchange', () => {
+        requestAnimationFrame(() => requestAnimationFrame(fitRotatedVideo));
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => requestAnimationFrame(fitRotatedVideo));
+      }
       document.addEventListener('fullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
+      document.addEventListener('webkitfullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
 
       window.addEventListener('beforeunload', () => {
         if (screenStream) screenStream.getTracks().forEach((track) => track.stop());
