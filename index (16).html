@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1424">
+  <title>PhoneCast — Screen Share</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1424;
+      --panel: #111f33;
+      --panel-2: #172941;
+      --line: #29415e;
+      --text: #edf6ff;
+      --muted: #a9bfd6;
+      --blue: #8bd3ff;
+      --blue-strong: #39a9ee;
+      --green: #71dfb0;
+      --red: #ff8d9b;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: radial-gradient(ellipse at top, #172c46 0, var(--bg) 55%);
+    }
+    .wrap { width: min(760px, 100%); margin: 0 auto; padding: 28px 18px 48px; }
+    header { margin: 4px 0 22px; }
+    .eyebrow { color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { font-size: clamp(30px, 7vw, 43px); line-height: 1.05; margin: 8px 0; letter-spacing: -.04em; }
+    .subtitle { max-width: 590px; color: var(--muted); line-height: 1.55; margin: 0; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px; margin: 24px 0 16px; border: 1px solid var(--line); border-radius: 15px; background: #0d192a; }
+    .tab { border: 0; background: transparent; color: var(--muted); padding: 12px; border-radius: 10px; font: inherit; font-weight: 750; cursor: pointer; }
+    .tab[aria-selected="true"] { background: #203b59; color: var(--text); box-shadow: inset 0 0 0 1px #3a6387; }
+    .panel { background: linear-gradient(180deg, rgba(23,41,65,.96), rgba(17,31,51,.98)); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 18px 55px #0004; }
+    .panel h2 { margin: 0 0 7px; font-size: 21px; }
+    .hint { color: var(--muted); line-height: 1.5; margin: 0 0 17px; font-size: 14px; }
+    .step { display: flex; gap: 11px; align-items: flex-start; margin: 13px 0; }
+    .num { flex: 0 0 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: #244766; color: var(--blue); font-size: 12px; font-weight: 850; }
+    .step p { margin: 2px 0 0; color: #d8e8f7; line-height: 1.45; font-size: 14px; }
+    button, .button {
+      border: 1px solid #4a7698; border-radius: 12px; padding: 12px 15px;
+      background: linear-gradient(180deg, #a2dfff, #73c5f5); color: #082039;
+      font: inherit; font-weight: 850; cursor: pointer; min-height: 46px;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.secondary { color: var(--text); background: #203750; border-color: #3a5875; }
+    button.danger { color: #ffe7ea; background: #542b3b; border-color: #85475c; }
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; margin: 15px 0; }
+    .actions button { flex: 1 1 160px; }
+    label { display: block; font-weight: 750; font-size: 13px; margin: 17px 0 7px; color: #dceeff; }
+    textarea {
+      display: block; width: 100%; min-height: 132px; resize: vertical; padding: 12px;
+      border: 1px solid #395674; border-radius: 11px; background: #0a1524; color: #e3f2ff;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    textarea::placeholder { color: #718aa4; }
+    .status { display: flex; align-items: flex-start; gap: 9px; border: 1px solid var(--line); background: #0c1929; border-radius: 11px; padding: 11px 12px; color: var(--muted); font-size: 13px; line-height: 1.45; margin: 14px 0; }
+    .dot { width: 9px; height: 9px; margin-top: 4px; flex: 0 0 9px; border-radius: 50%; background: #8ba2b8; }
+    .status[data-kind="good"] .dot { background: var(--green); box-shadow: 0 0 0 4px #71dfb01c; }
+    .status[data-kind="error"] .dot { background: var(--red); box-shadow: 0 0 0 4px #ff8d9b1c; }
+    .video-wrap { background: #050a11; border: 1px solid #29415e; border-radius: 13px; overflow: hidden; margin-top: 14px; }
+    video { width: 100%; max-height: 65vh; display: block; background: #050a11; object-fit: contain; }
+    .video-placeholder { padding: 34px 15px; text-align: center; color: #8da5bd; font-size: 13px; }
+    .small { font-size: 12px; line-height: 1.5; color: #91a9c0; }
+    .warning { border-left: 3px solid #e6b963; padding: 8px 0 8px 11px; color: #d5c7a7; font-size: 12px; line-height: 1.5; margin-top: 17px; }
+    [hidden] { display: none !important; }
+    footer { text-align: center; color: #6f88a2; font-size: 11px; margin: 18px 0 0; }
+    @media (max-width: 440px) { .wrap { padding: 22px 13px 36px; } .panel { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">Peer-to-peer screen sharing</div>
+      <h1>PhoneCast</h1>
+      <p class="subtitle">Share an iPhone screen with another device using a one-time connection exchange. The video goes directly between the two devices.</p>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Choose a mode">
+      <button class="tab" id="hostTab" role="tab" aria-selected="true" aria-controls="hostPanel">Share my screen</button>
+      <button class="tab" id="watchTab" role="tab" aria-selected="false" aria-controls="watchPanel">Watch a stream</button>
+    </div>
+
+    <section class="panel" id="hostPanel" role="tabpanel" aria-labelledby="hostTab">
+      <h2>Share your iPhone screen</h2>
+      <p class="hint">Use Safari on your iPhone. Start a broadcast, then send the offer code to the person watching.</p>
+      <div class="step"><span class="num">1</span><p>Tap <b>Start screen share</b> and approve the iPhone's screen-broadcast prompt.</p></div>
+      <div class="step"><span class="num">2</span><p>Copy the <b>Offer code</b> below and send it to the viewer.</p></div>
+      <div class="step"><span class="num">3</span><p>The viewer sends you an <b>Answer code</b>. Paste it below and tap Connect.</p></div>
+      <div class="actions">
+        <button id="startButton">Start screen share</button>
+        <button id="stopButton" class="danger" disabled>Stop sharing</button>
+      </div>
+      <div class="status" id="hostStatus" role="status" aria-live="polite"><span class="dot"></span><span id="hostStatusText">Ready. Start sharing to create a connection code.</span></div>
+      <div class="video-wrap" id="localVideoWrap" hidden>
+        <video id="localVideo" autoplay muted playsinline></video>
+      </div>
+      <label for="offerCode">Offer code — send this to the viewer</label>
+      <textarea id="offerCode" readonly placeholder="Your offer code will appear here after you start sharing."></textarea>
+      <div class="actions"><button id="copyOfferButton" class="secondary" disabled>Copy offer code</button></div>
+      <label for="answerInput">Answer code — paste the viewer's response here</label>
+      <textarea id="answerInput" placeholder="Paste the answer code you receive from the viewer."></textarea>
+      <div class="actions"><button id="connectButton" class="secondary" disabled>Connect to viewer</button></div>
+      <p class="small">This simple version connects one viewer at a time. Keep this page open until the connection is established.</p>
+    </section>
+
+    <section class="panel" id="watchPanel" role="tabpanel" aria-labelledby="watchTab" hidden>
+      <h2>Watch someone's screen</h2>
+      <p class="hint">Ask the person sharing their screen to send you their offer code.</p>
+      <div class="step"><span class="num">1</span><p>Paste their <b>Offer code</b> below and tap Create answer.</p></div>
+      <div class="step"><span class="num">2</span><p>Copy your <b>Answer code</b> and send it back to the person sharing.</p></div>
+      <div class="step"><span class="num">3</span><p>Once they connect, their live screen will appear here.</p></div>
+      <label for="remoteOfferInput">Offer code — paste the sender's code here</label>
+      <textarea id="remoteOfferInput" placeholder="Paste the offer code you received."></textarea>
+      <div class="actions"><button id="answerButton">Create answer code</button></div>
+      <div class="status" id="watchStatus" role="status" aria-live="polite"><span class="dot"></span><span id="watchStatusText">Waiting for an offer code.</span></div>
+      <label for="answerCode" id="answerLabel" hidden>Answer code — send this back to the sender</label>
+      <textarea id="answerCode" readonly hidden placeholder="Your answer code will appear here."></textarea>
+      <div class="actions"><button id="copyAnswerButton" class="secondary" disabled>Copy answer code</button></div>
+      <div class="video-wrap" id="remoteVideoWrap">
+        <div class="video-placeholder" id="remotePlaceholder">The incoming screen will appear here after connection.</div>
+        <video id="remoteVideo" autoplay playsinline controls hidden></video>
+      </div>
+      <div class="actions"><button id="watchStopButton" class="danger" disabled>Disconnect</button></div>
+    </section>
+
+    <div class="warning"><b>Privacy:</b> Anything visible on the iPhone screen may be shared, including notifications and messages. Use Do Not Disturb/Focus and only send connection codes to someone you trust. Stop sharing when finished.</div>
+    <p class="small">Requires HTTPS, a browser that supports screen capture, and an internet connection. The screen-sharing feature on iPhone requires iOS 27 or later with Safari. A direct connection may not work on every network because this demo does not include a relay server (TURN).</p>
+    <footer>PhoneCast · Single-file WebRTC demo</footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STUN_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
+      const $ = (id) => document.getElementById(id);
+      let hostPc = null;
+      let watchPc = null;
+      let screenStream = null;
+      let makingOffer = false;
+      let makingAnswer = false;
+
+      function setStatus(prefix, message, kind = '') {
+        const box = $(prefix + 'Status');
+        const text = $(prefix + 'StatusText');
+        text.textContent = message;
+        box.dataset.kind = kind;
+      }
+
+      function waitForIceGathering(pc) {
+        if (pc.iceGatheringState === 'complete') return Promise.resolve();
+        return new Promise((resolve) => {
+          const done = () => {
+            if (pc.iceGatheringState === 'complete') {
+              pc.removeEventListener('icegatheringstatechange', done);
+              resolve();
+            }
+          };
+          pc.addEventListener('icegatheringstatechange', done);
+          // Avoid leaving the page stuck forever on unusual browser/network behavior.
+          setTimeout(() => {
+            pc.removeEventListener('icegatheringstatechange', done);
+            resolve();
+          }, 20000);
+        });
+      }
+
+      function encodeDescription(description) {
+        return JSON.stringify({ app: 'PhoneCast', version: 1, description: {
+          type: description.type,
+          sdp: description.sdp
+        }});
+      }
+
+      function decodeDescription(raw, expectedType) {
+        let parsed;
+        try { parsed = JSON.parse(raw.trim()); }
+        catch { throw new Error('That code is not valid JSON. Copy the entire code and try again.'); }
+        if (!parsed || parsed.app !== 'PhoneCast' || parsed.version !== 1 || !parsed.description ||
+            parsed.description.type !== expectedType || typeof parsed.description.sdp !== 'string') {
+          throw new Error('That is not a valid PhoneCast ' + expectedType + ' code. Check that you pasted the right code.');
+        }
+        return parsed.description;
+      }
+
+      async function copyText(text, button) {
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const old = button.textContent;
+          button.textContent = 'Copied!';
+          setTimeout(() => button.textContent = old, 1500);
+        } catch {
+          // Clipboard access can be blocked; selecting the field is a useful fallback.
+          const field = button.id === 'copyOfferButton' ? $('offerCode') : $('answerCode');
+          field.focus();
+          field.select();
+          setStatus(button.id === 'copyOfferButton' ? 'host' : 'watch', 'Clipboard access was blocked. The code is selected so you can copy it manually.', 'error');
+        }
+      }
+
+      function bindConnectionStatus(pc, role) {
+        pc.addEventListener('connectionstatechange', () => {
+          const state = pc.connectionState;
+          if (role === 'host') {
+            if (state === 'connected') setStatus('host', 'Connected! Your screen is being sent to the viewer.', 'good');
+            else if (state === 'connecting') setStatus('host', 'Connecting to the viewer…');
+            else if (state === 'disconnected') setStatus('host', 'Connection interrupted. It may recover automatically.', 'error');
+            else if (state === 'failed') setStatus('host', 'Connection failed. This network may need a relay server (TURN).', 'error');
+          } else {
+            if (state === 'connected') setStatus('watch', 'Connected. The live screen should be visible below.', 'good');
+            else if (state === 'connecting') setStatus('watch', 'Connecting to the sender…');
+            else if (state === 'disconnected') setStatus('watch', 'Connection interrupted. It may recover automatically.', 'error');
+            else if (state === 'failed') setStatus('watch', 'Connection failed. This network may need a relay server (TURN).', 'error');
+          }
+        });
+        pc.addEventListener('iceconnectionstatechange', () => {
+          if (pc.iceConnectionState === 'failed') {
+            setStatus(role, 'Could not establish a direct connection. Try another network; some networks require a TURN relay.', 'error');
+          }
+        });
+      }
+
+      function switchTab(which) {
+        const host = which === 'host';
+        $('hostPanel').hidden = !host;
+        $('watchPanel').hidden = host;
+        $('hostTab').setAttribute('aria-selected', String(host));
+        $('watchTab').setAttribute('aria-selected', String(!host));
+      }
+      $('hostTab').addEventListener('click', () => switchTab('host'));
+      $('watchTab').addEventListener('click', () => switchTab('watch'));
+
+      async function stopHost() {
+        if (screenStream) {
+          screenStream.getTracks().forEach(track => track.stop());
+          screenStream = null;
+        }
+        if (hostPc) {
+          hostPc.close();
+          hostPc = null;
+        }
+        $('localVideo').srcObject = null;
+        $('localVideoWrap').hidden = true;
+        $('offerCode').value = '';
+        $('answerInput').value = '';
+        $('startButton').disabled = false;
+        $('stopButton').disabled = true;
+        $('copyOfferButton').disabled = true;
+        $('connectButton').disabled = true;
+        setStatus('host', 'Sharing stopped. Start again to create a new connection code.');
+      }
+
+      $('startButton').addEventListener('click', async () => {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+          setStatus('host', 'This browser does not support web screen capture. Use Safari on an iPhone running iOS 27 or later.', 'error');
+          return;
+        }
+        if (makingOffer) return;
+        makingOffer = true;
+        $('startButton').disabled = true;
+        setStatus('host', 'Requesting screen-sharing permission…');
+        try {
+          // This call must happen directly from the user's tap.
+          screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          $('localVideo').srcObject = screenStream;
+          $('localVideoWrap').hidden = false;
+          screenStream.getVideoTracks()[0].addEventListener('ended', () => stopHost());
+
+          hostPc = new RTCPeerConnection({ iceServers: STUN_SERVERS });
+          bindConnectionStatus(hostPc, 'host');
+          screenStream.getTracks().forEach(track => hostPc.addTrack(track, screenStream));
+          const offer = await hostPc.createOffer();
+          await hostPc.setLocalDescription(offer);
+          setStatus('host', 'Preparing your offer code…');
+          await waitForIceGathering(hostPc);
+          $('offerCode').value = encodeDescription(hostPc.localDescription);
+          $('copyOfferButton').disabled = false;
+          $('stopButton').disabled = false;
+          $('connectButton').disabled = false;
+          setStatus('host', 'Offer ready. Copy it and send it to your viewer.', 'good');
+        } catch (error) {
+          console.error(error);
+          await stopHost();
+          if (error && error.name === 'NotAllowedError') setStatus('host', 'Screen sharing was cancelled or permission was not granted.', 'error');
+          else setStatus('host', error?.message || 'Could not start screen sharing in this browser.', 'error');
+        } finally {
+          makingOffer = false;
+        }
+      });
+
+      $('copyOfferButton').addEventListener('click', () => copyText($('offerCode').value, $('copyOfferButton')));
+
+      $('connectButton').addEventListener('click', async () => {
+        if (!hostPc || !hostPc.localDescription) return;
+        try {
+          const answer = decodeDescription($('answerInput').value, 'answer');
+          await hostPc.setRemoteDescription(answer);
+          $('connectButton').disabled = true;
+          setStatus('host', 'Answer accepted. Connecting…');
+        } catch (error) {
+          setStatus('host', error.message || 'Could not apply the answer code.', 'error');
+        }
+      });
+      $('stopButton').addEventListener('click', stopHost);
+
+      $('answerButton').addEventListener('click', async () => {
+        if (makingAnswer) return;
+        makingAnswer = true;
+        $('answerButton').disabled = true;
+        try {
+          const offer = decodeDescription($('remoteOfferInput').value, 'offer');
+          if (watchPc) watchPc.close();
+          watchPc = new RTCPeerConnection({ iceServers: STUN_SERVERS });
+          bindConnectionStatus(watchPc, 'watch');
+          watchPc.addEventListener('track', event => {
+            const stream = event.streams && event.streams[0];
+            if (stream) {
+              $('remoteVideo').srcObject = stream;
+              $('remoteVideo').hidden = false;
+              $('remotePlaceholder').hidden = true;
+              $('remoteVideo').play().catch(() => {
+                setStatus('watch', 'Tap the video to begin playback.', 'good');
+              });
+            }
+          });
+          await watchPc.setRemoteDescription(offer);
+          const answer = await watchPc.createAnswer();
+          await watchPc.setLocalDescription(answer);
+          setStatus('watch', 'Preparing your answer code…');
+          await waitForIceGathering(watchPc);
+          $('answerCode').value = encodeDescription(watchPc.localDescription);
+          $('answerCode').hidden = false;
+          $('answerLabel').hidden = false;
+          $('copyAnswerButton').disabled = false;
+          $('watchStopButton').disabled = false;
+          setStatus('watch', 'Answer ready. Copy it and send it back to the person sharing.', 'good');
+        } catch (error) {
+          console.error(error);
+          if (watchPc) { watchPc.close(); watchPc = null; }
+          setStatus('watch', error.message || 'Could not create an answer code.', 'error');
+        } finally {
+          makingAnswer = false;
+          $('answerButton').disabled = false;
+        }
+      });
+
+      $('copyAnswerButton').addEventListener('click', () => copyText($('answerCode').value, $('copyAnswerButton')));
+      $('watchStopButton').addEventListener('click', () => {
+        if (watchPc) { watchPc.close(); watchPc = null; }
+        $('remoteVideo').srcObject = null;
+        $('remoteVideo').hidden = true;
+        $('remotePlaceholder').hidden = false;
+        $('answerCode').value = '';
+        $('answerCode').hidden = true;
+        $('answerLabel').hidden = true;
+        $('copyAnswerButton').disabled = true;
+        $('watchStopButton').disabled = true;
+        setStatus('watch', 'Disconnected. Paste a new offer code to watch another stream.');
+      });
+
+      window.addEventListener('beforeunload', () => {
+        if (screenStream) screenStream.getTracks().forEach(track => track.stop());
+        if (hostPc) hostPc.close();
+        if (watchPc) watchPc.close();
+      });
+
+      if (!window.isSecureContext) {
+        setStatus('host', 'This page needs HTTPS. GitHub Pages provides HTTPS automatically.', 'error');
+      }
+    })();
+  </script>
+</body>
+</html>
