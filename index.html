@@ -42,20 +42,23 @@
     }
     .topline-copy { min-width: 0; flex: 1; }
     .settings-button {
-      flex: 0 0 42px;
-      width: 42px;
-      height: 42px;
-      min-height: 42px;
+      flex: 0 0 auto;
+      width: auto;
+      height: auto;
+      min-height: 0;
       margin-left: auto;
       padding: 0;
-      border: 1px solid #cfcfcf;
+      border: 0;
       border-radius: 0;
-      background: #d8d8d8;
-      color: #111;
-      font-size: 19px;
+      background: transparent;
+      color: #ffffff;
+      font-size: 22px;
       line-height: 1;
     }
-    .settings-button:hover:not(:disabled) { background: #eeeeee; }
+    .settings-button:hover:not(:disabled) {
+      background: transparent;
+      color: #ffffff;
+    }
     .mark {
       width: 35px;
       height: 35px;
