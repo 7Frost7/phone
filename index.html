@@ -40,6 +40,22 @@
       gap: 11px;
       margin: 0 0 17px 2px;
     }
+    .topline-copy { min-width: 0; flex: 1; }
+    .settings-button {
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      min-height: 42px;
+      margin-left: auto;
+      padding: 0;
+      border: 1px solid #cfcfcf;
+      border-radius: 0;
+      background: #d8d8d8;
+      color: #111;
+      font-size: 19px;
+      line-height: 1;
+    }
+    .settings-button:hover:not(:disabled) { background: #eeeeee; }
     .mark {
       width: 35px;
       height: 35px;
@@ -274,6 +290,74 @@
       text-align: center;
     }
 
+    .settings-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1001;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, .82);
+    }
+    .settings-panel {
+      width: min(100%, 480px);
+      max-height: min(90vh, 760px);
+      overflow: auto;
+      border: 1px solid #3a3a3a;
+      border-radius: 0;
+      background: #090909;
+      color: var(--text);
+      padding: 20px;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, .6);
+    }
+    .settings-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 17px;
+    }
+    .settings-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .08em;
+    }
+    .settings-subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .settings-field { display: grid; gap: 8px; margin-top: 12px; }
+    .settings-field label {
+      color: #ededed;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .settings-select {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 12px;
+      border: 1px solid #555;
+      border-radius: 0;
+      outline: none;
+      background: #151515;
+      color: #f1f1f1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    .settings-select:focus { border-color: #ddd; }
+    .settings-note {
+      min-height: 16px;
+      margin: 8px 1px 0;
+      color: #929292;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+    .settings-divider { height: 1px; margin: 18px 0 4px; background: #292929; }
+
     .diagnostics-overlay {
       position: fixed;
       inset: 0;
@@ -424,10 +508,11 @@
   <main class="app">
     <header class="topline">
       <div class="mark" aria-hidden="true">PC</div>
-      <div>
+      <div class="topline-copy">
         <h1>PhoneCast</h1>
         <p class="subtitle">Screen sharing · Right Shift for stats</p>
       </div>
+      <button class="settings-button" id="openSettingsButton" type="button" aria-label="Open settings" title="Settings">⚙</button>
     </header>
 
     <div class="network-tip" id="networkTip" hidden>For best results, connect both devices to the same Wi-Fi network.</div>
@@ -483,6 +568,37 @@
     <footer>Built by Frost</footer>
   </main>
 
+  <section class="settings-overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="settings-panel">
+      <div class="settings-header">
+        <div>
+          <h2 class="settings-title" id="settingsTitle">SETTINGS</h2>
+          <p class="settings-subtitle">Stream quality and performance</p>
+        </div>
+        <button class="overlay-close" id="closeSettingsButton" type="button" aria-label="Close settings">×</button>
+      </div>
+      <div class="settings-field">
+        <label for="resolutionSelect">Stream resolution</label>
+        <select class="settings-select" id="resolutionSelect">
+          <option value="native">Original</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="540">540p</option>
+        </select>
+        <p class="settings-note" id="resolutionState">Original · use the phone's available screen resolution.</p>
+      </div>
+      <div class="settings-divider"></div>
+      <label class="experimental-row" for="experimentalFpsSwitch">
+        <span class="experimental-copy">
+          <span class="experimental-name">Use experimental FPS improvements</span>
+          <span class="experimental-description">Prioritize smooth motion and frame rate over resolution when the browser can adapt.</span>
+        </span>
+        <input class="switch-control" id="experimentalFpsSwitch" type="checkbox" role="switch" aria-label="Use experimental FPS improvements">
+      </label>
+      <p class="experimental-state" id="experimentalState">Off · Standard stream settings.</p>
+    </div>
+  </section>
+
   <section class="diagnostics-overlay" id="diagnosticsOverlay" role="dialog" aria-modal="true" aria-labelledby="diagnosticsTitle" hidden>
     <div class="diagnostics-panel">
       <div class="diagnostics-header">
@@ -506,14 +622,6 @@
         <div class="stat-card"><span class="stat-label">Connection</span><strong class="stat-value small" id="connectionStat">--</strong></div>
         <div class="stat-card"><span class="stat-label">Stream Mode</span><strong class="stat-value small" id="streamModeStat">Standard</strong></div>
       </div>
-      <label class="experimental-row" for="experimentalFpsSwitch">
-        <span class="experimental-copy">
-          <span class="experimental-name">Use experimental FPS improvements</span>
-          <span class="experimental-description">Prioritize smooth motion and frame rate over resolution when the browser can adapt.</span>
-        </span>
-        <input class="switch-control" id="experimentalFpsSwitch" type="checkbox" role="switch" aria-label="Use experimental FPS improvements">
-      </label>
-      <p class="experimental-state" id="experimentalState">Off · Standard stream settings.</p>
     </div>
   </section>
 
@@ -540,6 +648,7 @@
       let hostDataConnection = null;
       let viewerDataConnection = null;
       let experimentalFpsEnabled = false;
+      let resolutionPreference = 'native';
       let latestHostStats = null;
 
       function setStatus(message, kind = '') {
@@ -728,6 +837,117 @@
         }, 1000);
       }
 
+      function resolutionLabel(value) {
+        return value === 'native' ? 'Original' : `${value}p`;
+      }
+
+      function updateResolutionState(message) {
+        $('resolutionState').textContent = message;
+      }
+
+      function getResolutionCap(track, preference) {
+        if (preference === 'native') return null;
+        const shortEdgeTarget = Number(preference);
+        if (!Number.isFinite(shortEdgeTarget) || shortEdgeTarget <= 0) return null;
+        const settings = track && track.getSettings ? track.getSettings() : {};
+        const width = Number(settings.width) || 1170;
+        const height = Number(settings.height) || 2532;
+        const currentShortEdge = Math.min(width, height);
+        const scale = Math.min(1, shortEdgeTarget / currentShortEdge);
+        return {
+          width: Math.max(1, Math.round(width * scale)),
+          height: Math.max(1, Math.round(height * scale)),
+          scale: Math.max(1, currentShortEdge / shortEdgeTarget)
+        };
+      }
+
+      async function applyResolutionToHost(preference) {
+        const track = screenStream && screenStream.getVideoTracks()[0];
+        if (!track) {
+          updateResolutionState(`${resolutionLabel(preference)} · saved for the next screen share.`);
+          return { ok: true, pending: true };
+        }
+
+        let appliedToTrack = false;
+        try {
+          if (preference === 'native') {
+            await track.applyConstraints({ frameRate: { ideal: 60, max: 60 } });
+          } else {
+            const cap = getResolutionCap(track, preference);
+            if (cap) {
+              await track.applyConstraints({
+                width: { ideal: cap.width, max: cap.width },
+                height: { ideal: cap.height, max: cap.height },
+                frameRate: { ideal: 60, max: 60 }
+              });
+            }
+          }
+          appliedToTrack = true;
+        } catch (_) {
+          // Some screen-capture implementations do not allow resolution constraints.
+        }
+
+        // If capture constraints are unavailable or ignored, cap the encoded
+        // video through the sender as a fallback.
+        const pc = hostCall && hostCall.peerConnection;
+        const sender = pc && pc.getSenders ? pc.getSenders().find((item) => item.track && item.track.kind === 'video') : null;
+        if (sender && sender.getParameters && sender.setParameters) {
+          try {
+            const parameters = sender.getParameters();
+            if (!parameters.encodings || !parameters.encodings.length) parameters.encodings = [{}];
+            const current = track.getSettings ? track.getSettings() : {};
+            const width = Number(current.width) || 1170;
+            const height = Number(current.height) || 2532;
+            const shortEdge = Math.min(width, height);
+            const capValue = preference === 'native' ? shortEdge : Number(preference);
+            const scale = Math.max(1, shortEdge / capValue);
+            if (preference === 'native' || scale <= 1.001) {
+              delete parameters.encodings[0].scaleResolutionDownBy;
+            } else {
+              parameters.encodings[0].scaleResolutionDownBy = scale;
+            }
+            await sender.setParameters(parameters);
+          } catch (_) {
+            // Browser may not support changing sender resolution at runtime.
+          }
+        }
+
+        const finalSettings = track.getSettings ? track.getSettings() : {};
+        const actualWidth = finalSettings.width;
+        const actualHeight = finalSettings.height;
+        const actual = actualWidth && actualHeight ? `${actualWidth} × ${actualHeight}` : resolutionLabel(preference);
+        const note = preference === 'native'
+          ? `Original · using ${actual}.`
+          : `${resolutionLabel(preference)} selected · current capture ${actual}${appliedToTrack ? '.' : ' (browser may not support capture resizing).'} `;
+        updateResolutionState(note);
+        if (hostDataConnection && hostDataConnection.open) {
+          try { hostDataConnection.send({ type: 'resolution-state', resolution: preference, note }); } catch (_) {}
+        }
+        return { ok: true, appliedToTrack, actual };
+      }
+
+      async function applyResolutionPreference(preference, notifyPeer = true) {
+        const allowed = ['native', '1080', '720', '540'];
+        if (!allowed.includes(String(preference))) return;
+        resolutionPreference = String(preference);
+        $('resolutionSelect').value = resolutionPreference;
+
+        if (hostMode) {
+          await applyResolutionToHost(resolutionPreference);
+          return;
+        }
+
+        const note = `${resolutionLabel(resolutionPreference)} · ${viewerDataConnection && viewerDataConnection.open ? 'sending setting to phone…' : 'will be sent when connected.'}`;
+        updateResolutionState(note);
+        if (notifyPeer && viewerDataConnection && viewerDataConnection.open) {
+          try {
+            viewerDataConnection.send({ type: 'resolution', resolution: resolutionPreference });
+          } catch (_) {
+            updateResolutionState('Could not send resolution setting. Reconnect and try again.');
+          }
+        }
+      }
+
       function applyExperimentalFpsSettings(enabled, notifyViewer = true) {
         experimentalFpsEnabled = !!enabled;
         $('experimentalFpsSwitch').checked = experimentalFpsEnabled;
@@ -794,6 +1014,12 @@
           // The receiver's decoded resolution is more useful when available.
           if (stats.resolution && $('resolutionStat').textContent === '--') writeStat('resolutionStat', stats.resolution);
           if (stats.streamMode) writeStat('streamModeStat', stats.streamMode);
+        } else if (data.type === 'resolution-state') {
+          if (data.resolution && ['native', '1080', '720', '540'].includes(String(data.resolution))) {
+            resolutionPreference = String(data.resolution);
+            $('resolutionSelect').value = resolutionPreference;
+          }
+          updateResolutionState(data.note || `${resolutionLabel(resolutionPreference)} · applied on phone.`);
         } else if (data.type === 'fps-mode-state') {
           experimentalFpsEnabled = !!data.enabled;
           $('experimentalFpsSwitch').checked = experimentalFpsEnabled;
@@ -984,6 +1210,7 @@
             // The browser may choose a lower frame rate based on device capability.
           }
         }
+        await applyResolutionToHost(resolutionPreference);
 
         setStatus('Creating your code…');
         const created = await createHostPeer();
@@ -999,6 +1226,7 @@
           hostDataConnection = connection;
           connection.on('open', () => {
             try { connection.send({ type: 'fps-mode-state', enabled: experimentalFpsEnabled }); } catch (_) {}
+            try { connection.send({ type: 'resolution-state', resolution: resolutionPreference, note: `${resolutionLabel(resolutionPreference)} · current phone stream setting.` }); } catch (_) {}
             if (latestHostStats) {
               try { connection.send({ type: 'host-stats', stats: latestHostStats }); } catch (_) {}
             }
@@ -1006,6 +1234,10 @@
           connection.on('data', (data) => {
             if (data && data.type === 'fps-mode') {
               applyExperimentalFpsSettings(!!data.enabled, true);
+            } else if (data && data.type === 'resolution') {
+              applyResolutionPreference(data.resolution, false).catch(() => {
+                updateResolutionState('Could not apply the requested resolution on the phone.');
+              });
             }
           });
           connection.on('close', () => {
@@ -1021,10 +1253,12 @@
           hostCall = call;
           call.answer(screenStream);
           applyExperimentalFpsSettings(experimentalFpsEnabled, false);
+          applyResolutionToHost(resolutionPreference).catch(() => {});
           if (call.peerConnection && call.peerConnection.addEventListener) {
             call.peerConnection.addEventListener('connectionstatechange', () => {
               if (call.peerConnection.connectionState === 'connected') {
                 applyExperimentalFpsSettings(experimentalFpsEnabled, false);
+                applyResolutionToHost(resolutionPreference).catch(() => {});
               }
             });
           }
@@ -1075,6 +1309,7 @@
           viewerDataConnection.on('open', () => {
             writeStat('connectionStat', 'Connected');
             try { viewerDataConnection.send({ type: 'fps-mode', enabled: experimentalFpsEnabled }); } catch (_) {}
+            try { viewerDataConnection.send({ type: 'resolution', resolution: resolutionPreference }); } catch (_) {}
           });
           viewerDataConnection.on('data', handleViewerData);
           viewerDataConnection.on('close', () => {
@@ -1213,6 +1448,23 @@
       document.addEventListener('fullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
       document.addEventListener('webkitfullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
 
+      function setSettingsOpen(open) {
+        $('settingsOverlay').hidden = !open;
+        if (open) $('closeSettingsButton').focus();
+      }
+
+      $('openSettingsButton').addEventListener('click', () => setSettingsOpen(true));
+      $('closeSettingsButton').addEventListener('click', () => setSettingsOpen(false));
+      $('settingsOverlay').addEventListener('click', (event) => {
+        if (event.target === $('settingsOverlay')) setSettingsOpen(false);
+      });
+      $('resolutionSelect').addEventListener('change', (event) => {
+        applyResolutionPreference(event.target.value, true).catch((error) => {
+          console.error(error);
+          updateResolutionState('Could not change resolution. The browser may not support this setting.');
+        });
+      });
+
       $('experimentalFpsSwitch').addEventListener('change', (event) => {
         applyExperimentalFpsSettings(event.target.checked, true);
       });
@@ -1230,6 +1482,8 @@
         if (event.code === 'ShiftRight' && !event.repeat) {
           event.preventDefault();
           setDiagnosticsOpen($('diagnosticsOverlay').hidden);
+        } else if (event.key === 'Escape' && !$('settingsOverlay').hidden) {
+          setSettingsOpen(false);
         } else if (event.key === 'Escape' && !$('diagnosticsOverlay').hidden) {
           setDiagnosticsOpen(false);
         }
@@ -1247,6 +1501,8 @@
       if (!window.isSecureContext) setStatus('Open this site over HTTPS.', 'error');
       resetDiagnostics();
       updateMode();
+      $('resolutionSelect').value = resolutionPreference;
+      updateResolutionState("Original · use the phone's available screen resolution.");
     })();
   </script>
 </body>
