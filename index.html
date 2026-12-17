@@ -262,11 +262,160 @@
     }
 
     footer { margin: 13px 0 0; color: #777777; font-size: 10px; text-align: center; letter-spacing: .04em; }
+    .network-tip {
+      width: min(100%, 430px);
+      margin: 0 0 12px;
+      padding: 8px 10px;
+      border: 1px solid #292929;
+      background: #101010;
+      color: #bdbdbd;
+      font-size: 10px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .diagnostics-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, .82);
+    }
+    .diagnostics-panel {
+      width: min(100%, 760px);
+      max-height: min(90vh, 820px);
+      overflow: auto;
+      border: 1px solid #3a3a3a;
+      border-radius: 0;
+      background: #090909;
+      color: var(--text);
+      padding: 20px;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, .6);
+    }
+    .diagnostics-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 17px;
+    }
+    .diagnostics-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .08em;
+    }
+    .diagnostics-subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .overlay-close {
+      min-width: 38px;
+      min-height: 38px;
+      padding: 6px;
+      border: 1px solid #bdbdbd;
+      background: #d8d8d8;
+      color: #111;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-card {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #292929;
+      background: #111;
+    }
+    .stat-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #989898;
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .stat-value {
+      display: block;
+      overflow-wrap: anywhere;
+      color: #f1f1f1;
+      font: 750 19px/1.15 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .stat-value.small { font-size: 13px; }
+    .experimental-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #333;
+      background: #111;
+      cursor: pointer;
+    }
+    .experimental-copy { min-width: 0; }
+    .experimental-name {
+      display: block;
+      color: #ededed;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .experimental-description {
+      display: block;
+      margin-top: 5px;
+      color: #999;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+    .switch-control {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 24px;
+      margin: 0;
+      border: 1px solid #666;
+      border-radius: 0;
+      background: #292929;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .switch-control::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background: #ddd;
+      transition: transform .15s ease;
+    }
+    .switch-control:checked { background: #bfbfbf; }
+    .switch-control:checked::after { transform: translateX(18px); background: #111; }
+    .switch-control:focus-visible { outline: 2px solid #eee; outline-offset: 3px; }
+    .experimental-state {
+      min-height: 16px;
+      margin: 9px 1px 0;
+      color: #929292;
+      font-size: 10px;
+      line-height: 1.4;
+    }
     [hidden] { display: none !important; }
 
     @media (max-width: 480px) {
       body { padding-left: 13px; padding-right: 13px; }
       .card { padding: 18px; }
+      .diagnostics-panel { padding: 15px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-value { font-size: 17px; }
     }
   </style>
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
@@ -277,9 +426,11 @@
       <div class="mark" aria-hidden="true">PC</div>
       <div>
         <h1>PhoneCast</h1>
-        <p class="subtitle">Screen sharing</p>
+        <p class="subtitle">Screen sharing · Right Shift for stats</p>
       </div>
     </header>
+
+    <div class="network-tip" id="networkTip" hidden>For best results, connect both devices to the same Wi-Fi network.</div>
 
     <section class="card" aria-label="PhoneCast connection">
       <div class="device-line">
@@ -329,8 +480,42 @@
       </div>
     </section>
 
-    <footer>Frost</footer>
+    <footer>Built by Frost</footer>
   </main>
+
+  <section class="diagnostics-overlay" id="diagnosticsOverlay" role="dialog" aria-modal="true" aria-labelledby="diagnosticsTitle" hidden>
+    <div class="diagnostics-panel">
+      <div class="diagnostics-header">
+        <div>
+          <h2 class="diagnostics-title" id="diagnosticsTitle">STREAM DIAGNOSTICS</h2>
+          <p class="diagnostics-subtitle">Press RIGHT SHIFT to close</p>
+        </div>
+        <button class="overlay-close" id="closeDiagnosticsButton" type="button" aria-label="Close diagnostics">×</button>
+      </div>
+      <div class="stats-grid" aria-live="polite">
+        <div class="stat-card"><span class="stat-label">Capture FPS</span><strong class="stat-value" id="captureFpsStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Sent FPS</span><strong class="stat-value" id="sentFpsStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Received FPS</span><strong class="stat-value" id="receivedFpsStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Resolution</span><strong class="stat-value small" id="resolutionStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Dropped Frames</span><strong class="stat-value" id="droppedFramesStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Bitrate</span><strong class="stat-value" id="bitrateStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Network RTT</span><strong class="stat-value" id="rttStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Packet Loss</span><strong class="stat-value" id="packetLossStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">CPU Limitation</span><strong class="stat-value small" id="cpuLimitStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Network Limitation</span><strong class="stat-value small" id="networkLimitStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Connection</span><strong class="stat-value small" id="connectionStat">--</strong></div>
+        <div class="stat-card"><span class="stat-label">Stream Mode</span><strong class="stat-value small" id="streamModeStat">Standard</strong></div>
+      </div>
+      <label class="experimental-row" for="experimentalFpsSwitch">
+        <span class="experimental-copy">
+          <span class="experimental-name">Use experimental FPS improvements</span>
+          <span class="experimental-description">Prioritize smooth motion and frame rate over resolution when the browser can adapt.</span>
+        </span>
+        <input class="switch-control" id="experimentalFpsSwitch" type="checkbox" role="switch" aria-label="Use experimental FPS improvements">
+      </label>
+      <p class="experimental-state" id="experimentalState">Off · Standard stream settings.</p>
+    </div>
+  </section>
 
   <script>
     (() => {
@@ -350,6 +535,12 @@
       let hostMode = isIOS;
       let fpsTimer = null;
       let lastFpsSample = null;
+      let lastStatsCounters = null;
+      let statsPolling = false;
+      let hostDataConnection = null;
+      let viewerDataConnection = null;
+      let experimentalFpsEnabled = false;
+      let latestHostStats = null;
 
       function setStatus(message, kind = '') {
         $('statusText').textContent = message;
@@ -376,52 +567,241 @@
         $('fpsReadout').textContent = `${fps} FPS`;
       }
 
+      function writeStat(id, value) {
+        const node = $(id);
+        if (node) node.textContent = value == null || value === '' ? '--' : String(value);
+      }
+
+      function resetDiagnostics() {
+        [
+          'captureFpsStat', 'sentFpsStat', 'receivedFpsStat', 'resolutionStat',
+          'droppedFramesStat', 'bitrateStat', 'rttStat', 'packetLossStat',
+          'cpuLimitStat', 'networkLimitStat', 'connectionStat'
+        ].forEach((id) => writeStat(id, '--'));
+        writeStat('streamModeStat', experimentalFpsEnabled ? 'Experimental' : 'Standard');
+      }
+
       function stopFpsMonitor() {
         if (fpsTimer !== null) {
           clearInterval(fpsTimer);
           fpsTimer = null;
         }
         lastFpsSample = null;
+        lastStatsCounters = null;
+        statsPolling = false;
         setActiveFps(0);
+        resetDiagnostics();
       }
 
-      // Estimate the real video frame rate from WebRTC's sent/decoded frame counters.
+      function formatBitrate(bitsPerSecond) {
+        if (!Number.isFinite(bitsPerSecond) || bitsPerSecond < 0) return '--';
+        if (bitsPerSecond >= 1_000_000) return `${(bitsPerSecond / 1_000_000).toFixed(2)} Mbps`;
+        return `${Math.round(bitsPerSecond / 1000)} Kbps`;
+      }
+
+      function findSelectedCandidatePair(reports) {
+        let selectedId = null;
+        reports.forEach((report) => {
+          if (report.type === 'transport' && report.selectedCandidatePairId) selectedId = report.selectedCandidatePairId;
+        });
+        if (selectedId && reports.get) return reports.get(selectedId) || null;
+        let pair = null;
+        reports.forEach((report) => {
+          if (report.type === 'candidate-pair' && report.state === 'succeeded' &&
+              (report.nominated || report.selected)) pair = report;
+        });
+        return pair;
+      }
+
+      function sendHostStats(snapshot) {
+        latestHostStats = snapshot;
+        if (hostDataConnection && hostDataConnection.open) {
+          try { hostDataConnection.send({ type: 'host-stats', stats: snapshot }); } catch (_) {}
+        }
+      }
+
+      // Read WebRTC's real counters once per second. The sender shares its capture
+      // and encoder diagnostics with the viewer over a small PeerJS data connection.
       function startFpsMonitor(call, direction) {
         stopFpsMonitor();
         fpsTimer = setInterval(async () => {
+          if (statsPolling) return;
           const pc = call && call.peerConnection;
           if (!pc || typeof pc.getStats !== 'function') return;
-
+          statsPolling = true;
           try {
             const reports = await pc.getStats();
             let videoReport = null;
             reports.forEach((report) => {
               const isVideo = report.kind === 'video' || report.mediaType === 'video';
               if (!isVideo) return;
-              if (direction === 'outbound' && report.type === 'outbound-rtp' && !report.isRemote) {
-                videoReport = report;
-              } else if (direction === 'inbound' && report.type === 'inbound-rtp') {
-                videoReport = report;
-              }
+              if (direction === 'outbound' && report.type === 'outbound-rtp' && !report.isRemote) videoReport = report;
+              if (direction === 'inbound' && report.type === 'inbound-rtp') videoReport = report;
             });
-            if (!videoReport) return;
 
-            const frameCount = direction === 'outbound'
-              ? videoReport.framesSent
-              : (videoReport.framesDecoded ?? videoReport.framesReceived);
-            const timestamp = videoReport.timestamp;
-            if (typeof frameCount !== 'number' || typeof timestamp !== 'number') return;
+            const now = performance.now();
+            let measuredFps = null;
+            if (videoReport) {
+              const frameCount = direction === 'outbound'
+                ? (videoReport.framesSent ?? videoReport.framesEncoded)
+                : (videoReport.framesDecoded ?? videoReport.framesReceived);
+              const byteCount = direction === 'outbound' ? videoReport.bytesSent : videoReport.bytesReceived;
+              if (typeof frameCount === 'number') {
+                if (lastStatsCounters && Number.isFinite(lastStatsCounters.frames) && now > lastStatsCounters.time) {
+                  const elapsed = now - lastStatsCounters.time;
+                  measuredFps = Math.max(0, (frameCount - lastStatsCounters.frames) * 1000 / elapsed);
+                }
+              }
+              const bitrate = (typeof byteCount === 'number' && lastStatsCounters &&
+                Number.isFinite(lastStatsCounters.bytes) && now > lastStatsCounters.time)
+                ? ((byteCount - lastStatsCounters.bytes) * 8 * 1000 / (now - lastStatsCounters.time))
+                : null;
 
-            if (lastFpsSample && timestamp > lastFpsSample.timestamp) {
-              const elapsed = timestamp - lastFpsSample.timestamp;
-              const frames = frameCount - lastFpsSample.frames;
-              if (frames >= 0 && elapsed > 0) setActiveFps((frames * 1000) / elapsed);
+              if (direction === 'outbound') {
+                const track = screenStream && screenStream.getVideoTracks()[0];
+                const settings = track && track.getSettings ? track.getSettings() : {};
+                const captureFps = Number.isFinite(settings.frameRate) ? `${Math.round(settings.frameRate)} FPS` : '--';
+                const sentFps = Number.isFinite(measuredFps)
+                  ? `${Math.round(measuredFps)} FPS`
+                  : (Number.isFinite(videoReport.framesPerSecond) ? `${Math.round(videoReport.framesPerSecond)} FPS` : '--');
+                const width = videoReport.frameWidth || settings.width;
+                const height = videoReport.frameHeight || settings.height;
+                const resolution = width && height ? `${width} × ${height}` : '--';
+                const reason = videoReport.qualityLimitationReason || 'none';
+                const snapshot = {
+                  captureFps,
+                  sentFps,
+                  resolution,
+                  droppedFrames: Number.isFinite(videoReport.framesDropped) ? String(videoReport.framesDropped) : '--',
+                  bitrate: formatBitrate(bitrate),
+                  cpuLimit: reason === 'cpu' ? 'Yes' : (reason === 'none' ? 'No' : '--'),
+                  networkLimit: reason === 'bandwidth' ? 'Yes' : (reason === 'none' ? 'No' : '--'),
+                  streamMode: experimentalFpsEnabled ? 'Experimental' : 'Standard'
+                };
+                writeStat('captureFpsStat', captureFps);
+                writeStat('sentFpsStat', sentFps);
+                writeStat('resolutionStat', resolution);
+                writeStat('droppedFramesStat', snapshot.droppedFrames);
+                writeStat('bitrateStat', snapshot.bitrate);
+                writeStat('cpuLimitStat', snapshot.cpuLimit);
+                writeStat('networkLimitStat', snapshot.networkLimit);
+                writeStat('streamModeStat', snapshot.streamMode);
+                if (Number.isFinite(measuredFps)) setActiveFps(measuredFps);
+                sendHostStats(snapshot);
+              } else {
+                const receivedFps = Number.isFinite(measuredFps) ? `${Math.round(measuredFps)} FPS` : '--';
+                const width = videoReport.frameWidth || $('remoteVideo').videoWidth;
+                const height = videoReport.frameHeight || $('remoteVideo').videoHeight;
+                const resolution = width && height ? `${width} × ${height}` : '--';
+                const dropped = Number.isFinite(videoReport.framesDropped) ? String(videoReport.framesDropped) : '--';
+                writeStat('receivedFpsStat', receivedFps);
+                writeStat('resolutionStat', resolution);
+                writeStat('droppedFramesStat', dropped);
+                writeStat('bitrateStat', formatBitrate(bitrate));
+                if (Number.isFinite(measuredFps)) setActiveFps(measuredFps);
+
+                const packetsReceived = videoReport.packetsReceived;
+                const packetsLost = videoReport.packetsLost;
+                if (Number.isFinite(packetsReceived) && Number.isFinite(packetsLost)) {
+                  const total = packetsReceived + Math.max(0, packetsLost);
+                  writeStat('packetLossStat', total ? `${(Math.max(0, packetsLost) * 100 / total).toFixed(2)}%` : '0%');
+                }
+                const pair = findSelectedCandidatePair(reports);
+                writeStat('rttStat', pair && Number.isFinite(pair.currentRoundTripTime)
+                  ? `${Math.round(pair.currentRoundTripTime * 1000)} ms` : '--');
+              }
+
+              if (typeof frameCount === 'number') {
+                lastStatsCounters = { frames: frameCount, bytes: byteCount, time: now };
+              }
             }
-            lastFpsSample = { frames: frameCount, timestamp };
+
+            const pair = findSelectedCandidatePair(reports);
+            writeStat('rttStat', pair && Number.isFinite(pair.currentRoundTripTime)
+              ? `${Math.round(pair.currentRoundTripTime * 1000)} ms` : '--');
+            writeStat('connectionStat', pc.connectionState || pc.iceConnectionState || 'Connected');
           } catch (_) {
-            // Stats are optional; keep the readout at its last measured value.
+            // Browser stats vary; keep the last valid measurements visible.
+          } finally {
+            statsPolling = false;
           }
         }, 1000);
+      }
+
+      function applyExperimentalFpsSettings(enabled, notifyViewer = true) {
+        experimentalFpsEnabled = !!enabled;
+        $('experimentalFpsSwitch').checked = experimentalFpsEnabled;
+        writeStat('streamModeStat', experimentalFpsEnabled ? 'Experimental' : 'Standard');
+        $('experimentalState').textContent = experimentalFpsEnabled
+          ? 'On · prioritizing smooth motion and frame rate where supported.'
+          : 'Off · Standard stream settings.';
+
+        if (hostMode) {
+          const track = screenStream && screenStream.getVideoTracks()[0];
+          if (track) {
+            try { track.contentHint = experimentalFpsEnabled ? 'motion' : ''; } catch (_) {}
+          }
+          const pc = hostCall && hostCall.peerConnection;
+          if (pc && pc.getSenders) {
+            pc.getSenders().forEach(async (sender) => {
+              if (!sender.track || sender.track.kind !== 'video') return;
+              try {
+                const parameters = sender.getParameters();
+                if (experimentalFpsEnabled) {
+                  parameters.degradationPreference = 'maintain-framerate';
+                  if (!parameters.encodings || !parameters.encodings.length) parameters.encodings = [{}];
+                  parameters.encodings[0].maxFramerate = 60;
+                } else {
+                  parameters.degradationPreference = 'balanced';
+                  if (parameters.encodings && parameters.encodings[0]) delete parameters.encodings[0].maxFramerate;
+                }
+                await sender.setParameters(parameters);
+              } catch (_) {
+                // Unsupported sender tuning is safely ignored.
+              }
+            });
+          }
+          if (track && experimentalFpsEnabled && track.applyConstraints) {
+            track.applyConstraints({ frameRate: { ideal: 60, max: 60 } }).catch(() => {});
+          }
+          if (notifyViewer && hostDataConnection && hostDataConnection.open) {
+            try { hostDataConnection.send({ type: 'fps-mode-state', enabled: experimentalFpsEnabled }); } catch (_) {}
+          }
+        } else if (notifyViewer) {
+          if (viewerDataConnection && viewerDataConnection.open) {
+            try {
+              viewerDataConnection.send({ type: 'fps-mode', enabled: experimentalFpsEnabled });
+              $('experimentalState').textContent = experimentalFpsEnabled
+                ? 'Sent to phone · waiting for the phone to apply the setting.'
+                : 'Sent to phone · standard stream settings.';
+            } catch (_) {
+              $('experimentalState').textContent = 'Could not send the setting. Reconnect and try again.';
+            }
+          } else {
+            $('experimentalState').textContent = 'Waiting for the phone control link…';
+          }
+        }
+      }
+
+      function handleViewerData(data) {
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'host-stats' && data.stats) {
+          const stats = data.stats;
+          writeStat('captureFpsStat', stats.captureFps);
+          writeStat('sentFpsStat', stats.sentFps);
+          writeStat('cpuLimitStat', stats.cpuLimit);
+          writeStat('networkLimitStat', stats.networkLimit);
+          // The receiver's decoded resolution is more useful when available.
+          if (stats.resolution && $('resolutionStat').textContent === '--') writeStat('resolutionStat', stats.resolution);
+          if (stats.streamMode) writeStat('streamModeStat', stats.streamMode);
+        } else if (data.type === 'fps-mode-state') {
+          experimentalFpsEnabled = !!data.enabled;
+          $('experimentalFpsSwitch').checked = experimentalFpsEnabled;
+          $('experimentalState').textContent = experimentalFpsEnabled
+            ? 'On · the phone is prioritizing smooth motion and frame rate.'
+            : 'Off · the phone is using standard stream settings.';
+          writeStat('streamModeStat', experimentalFpsEnabled ? 'Experimental' : 'Standard');
+        }
       }
 
       function createHostPeer(attempt = 0) {
@@ -464,22 +844,6 @@
             }
           });
         });
-      }
-
-      function tuneSenderFor60(call) {
-        try {
-          const pc = call && call.peerConnection;
-          if (!pc) return;
-          pc.getSenders().forEach((sender) => {
-            if (!sender.track || sender.track.kind !== 'video') return;
-            const parameters = sender.getParameters();
-            if (!parameters.encodings || !parameters.encodings.length) parameters.encodings = [{}];
-            parameters.encodings[0].maxFramerate = 60;
-            sender.setParameters(parameters).catch(() => {});
-          });
-        } catch (_) {
-          // Some browsers do not expose sender tuning; capture still requests 60 FPS.
-        }
       }
 
       function fitRotatedVideo() {
@@ -562,6 +926,16 @@
       }
 
       async function disconnect() {
+        $('networkTip').hidden = true;
+        if (hostDataConnection) {
+          try { hostDataConnection.close(); } catch (_) {}
+          hostDataConnection = null;
+        }
+        if (viewerDataConnection) {
+          try { viewerDataConnection.close(); } catch (_) {}
+          viewerDataConnection = null;
+        }
+        latestHostStats = null;
         if (hostCall) {
           try { hostCall.close(); } catch (_) {}
           hostCall = null;
@@ -617,6 +991,28 @@
         $('hostCode').textContent = created.code;
         $('disconnectButton').disabled = false;
 
+        hostPeer.on('connection', (connection) => {
+          if (hostDataConnection && hostDataConnection.open) {
+            connection.close();
+            return;
+          }
+          hostDataConnection = connection;
+          connection.on('open', () => {
+            try { connection.send({ type: 'fps-mode-state', enabled: experimentalFpsEnabled }); } catch (_) {}
+            if (latestHostStats) {
+              try { connection.send({ type: 'host-stats', stats: latestHostStats }); } catch (_) {}
+            }
+          });
+          connection.on('data', (data) => {
+            if (data && data.type === 'fps-mode') {
+              applyExperimentalFpsSettings(!!data.enabled, true);
+            }
+          });
+          connection.on('close', () => {
+            if (hostDataConnection === connection) hostDataConnection = null;
+          });
+        });
+
         hostPeer.on('call', (call) => {
           if (!screenStream || !hostPeer || hostCall) {
             call.close();
@@ -624,12 +1020,24 @@
           }
           hostCall = call;
           call.answer(screenStream);
-          tuneSenderFor60(call);
+          applyExperimentalFpsSettings(experimentalFpsEnabled, false);
+          if (call.peerConnection && call.peerConnection.addEventListener) {
+            call.peerConnection.addEventListener('connectionstatechange', () => {
+              if (call.peerConnection.connectionState === 'connected') {
+                applyExperimentalFpsSettings(experimentalFpsEnabled, false);
+              }
+            });
+          }
           startFpsMonitor(call, 'outbound');
+          $('networkTip').hidden = false;
           setStatus('Connected · sharing your screen.', 'good');
           call.on('close', () => {
             if (hostCall === call) hostCall = null;
             stopFpsMonitor();
+            if (hostDataConnection) {
+              try { hostDataConnection.close(); } catch (_) {}
+              hostDataConnection = null;
+            }
             if (screenStream) setStatus('Viewer disconnected. Your code is still active.');
           });
           call.on('error', () => setStatus('Stream connection error.', 'error'));
@@ -663,6 +1071,19 @@
         });
 
         viewerPeer.on('open', () => {
+          viewerDataConnection = viewerPeer.connect(code, { reliable: true });
+          viewerDataConnection.on('open', () => {
+            writeStat('connectionStat', 'Connected');
+            try { viewerDataConnection.send({ type: 'fps-mode', enabled: experimentalFpsEnabled }); } catch (_) {}
+          });
+          viewerDataConnection.on('data', handleViewerData);
+          viewerDataConnection.on('close', () => {
+            if (viewerDataConnection) viewerDataConnection = null;
+          });
+          viewerDataConnection.on('error', () => {
+            writeStat('connectionStat', 'Media only');
+          });
+
           viewerCall = viewerPeer.call(code, placeholderStream);
           if (!viewerCall) {
             setStatus('Could not connect. Check the code.', 'error');
@@ -685,10 +1106,16 @@
               updatePipButton();
               setStatus('Connected · tap the video to play.', 'good');
             });
+            $('networkTip').hidden = false;
             requestAnimationFrame(fitRotatedVideo);
             setStatus('Connected · live screen.', 'good');
           });
           viewerCall.on('close', () => {
+            $('networkTip').hidden = true;
+            if (viewerDataConnection) {
+              try { viewerDataConnection.close(); } catch (_) {}
+              viewerDataConnection = null;
+            }
             stopFpsMonitor();
             $('remoteVideo').srcObject = null;
             $('remoteVideo').hidden = true;
@@ -786,14 +1213,39 @@
       document.addEventListener('fullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
       document.addEventListener('webkitfullscreenchange', () => requestAnimationFrame(fitRotatedVideo));
 
+      $('experimentalFpsSwitch').addEventListener('change', (event) => {
+        applyExperimentalFpsSettings(event.target.checked, true);
+      });
+
+      function setDiagnosticsOpen(open) {
+        $('diagnosticsOverlay').hidden = !open;
+        if (open) $('closeDiagnosticsButton').focus();
+      }
+
+      $('closeDiagnosticsButton').addEventListener('click', () => setDiagnosticsOpen(false));
+      $('diagnosticsOverlay').addEventListener('click', (event) => {
+        if (event.target === $('diagnosticsOverlay')) setDiagnosticsOpen(false);
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.code === 'ShiftRight' && !event.repeat) {
+          event.preventDefault();
+          setDiagnosticsOpen($('diagnosticsOverlay').hidden);
+        } else if (event.key === 'Escape' && !$('diagnosticsOverlay').hidden) {
+          setDiagnosticsOpen(false);
+        }
+      });
+
       window.addEventListener('beforeunload', () => {
         if (screenStream) screenStream.getTracks().forEach((track) => track.stop());
         if (hostCall) hostCall.close();
         if (hostPeer) hostPeer.destroy();
+        if (hostDataConnection) hostDataConnection.close();
+        if (viewerDataConnection) viewerDataConnection.close();
         closeViewer();
       });
 
       if (!window.isSecureContext) setStatus('Open this site over HTTPS.', 'error');
+      resetDiagnostics();
       updateMode();
     })();
   </script>
